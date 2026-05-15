@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GT Câmeras & IVAs — LOEP</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#f8fafc;color:#1e293b;font-size:14px}
+
+/* ── UPLOAD ─────────────────────────────────────────────── */
+#upload-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:100vh;gap:28px;padding:40px;background:#f8fafc}
+.up-brand{text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.up-logo-area{position:relative;cursor:pointer}
+.up-logo-placeholder{width:64px;height:64px;background:#dbeafe;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;border:2px dashed #93c5fd;transition:all .2s}
+.up-logo-placeholder:hover{background:#bfdbfe;border-color:#3b82f6}
+.up-logo-img{width:64px;height:64px;border-radius:14px;object-fit:contain;border:1px solid #e2e8f0;display:none}
+.up-logo-hint{font-size:10px;color:#94a3b8;margin-top:4px;text-align:center}
+.up-brand h1{font-size:22px;font-weight:700;color:#0f172a}
+.up-brand p{font-size:13px;color:#64748b;max-width:360px;line-height:1.7;text-align:center}
+
+.drop-zone{width:100%;max-width:460px;border:2px dashed #cbd5e1;border-radius:14px;
+  padding:44px 28px;display:flex;flex-direction:column;align-items:center;gap:14px;
+  text-align:center;cursor:pointer;transition:all .2s;background:#fff}
+.drop-zone:hover,.drop-zone.drag{border-color:#0284c7;background:#eff6ff}
+.dz-icon{width:48px;height:48px;background:#dbeafe;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.drop-zone h2{font-size:15px;font-weight:600;color:#0f172a}
+.drop-zone p{font-size:12px;color:#64748b;line-height:1.7}
+.up-btn{padding:9px 26px;background:#0284c7;color:#fff;border:none;border-radius:8px;
+  font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:background .15s}
+.up-btn:hover{background:#0369a1}
+#file-input,#logo-input{display:none}
+
+/* ── DASHBOARD ──────────────────────────────────────────── */
+#dashboard{display:none;min-height:100vh;background:#f8fafc}
+
+.topbar{height:56px;background:#fff;border-bottom:1px solid #e2e8f0;padding:0 28px;
+  display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100}
+.tb-logo{height:36px;max-width:120px;object-fit:contain;display:none}
+.tb-logo-default{width:32px;height:32px;background:#dbeafe;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.tb-title{font-size:13px;font-weight:600;color:#0f172a}
+.tb-sep{width:1px;height:18px;background:#e2e8f0}
+.tb-sub{font-size:12px;color:#64748b}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.tb-badge{font-family:monospace;font-size:11px;color:#64748b;background:#f1f5f9;padding:3px 9px;border-radius:5px}
+.tb-btn{display:flex;align-items:center;gap:5px;font-size:12px;padding:6px 13px;
+  border-radius:7px;border:1px solid #e2e8f0;background:#fff;color:#64748b;cursor:pointer;font-family:'Inter',sans-serif}
+.tb-btn:hover{background:#f8fafc;border-color:#cbd5e1}
+
+/* ── FILTERS ─────────────────────────────────────────────── */
+.filters{background:#fff;border-bottom:1px solid #e2e8f0;padding:10px 28px;
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.f-lbl{font-size:10px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+.f-sep{width:1px;height:18px;background:#e2e8f0}
+.f-count{margin-left:auto;font-family:monospace;font-size:11px;color:#94a3b8}
+
+/* ── Combobox (searchable dropdown) ── */
+.cb-wrap{position:relative;min-width:140px}
+.cb-wrap.cb-site{min-width:190px}
+.cb-input-row{display:flex;align-items:center;border:1px solid #e2e8f0;border-radius:6px;
+  background:#fff;padding:0 8px 0 10px;height:30px;gap:4px;cursor:pointer;transition:border-color .15s}
+.cb-input-row:hover{border-color:#cbd5e1}
+.cb-input-row.open{border-color:#0284c7;box-shadow:0 0 0 3px rgba(2,132,199,.1)}
+.cb-input-row input{font-size:12px;color:#1e293b;border:none;outline:none;background:transparent;
+  width:100%;cursor:pointer;font-family:'Inter',sans-serif;min-width:0}
+.cb-input-row input::placeholder{color:#94a3b8}
+.cb-chevron{flex-shrink:0;color:#94a3b8;transition:transform .18s;pointer-events:none}
+.cb-input-row.open .cb-chevron{transform:rotate(180deg)}
+.cb-clear{flex-shrink:0;width:14px;height:14px;border-radius:50%;background:#cbd5e1;
+  display:none;align-items:center;justify-content:center;cursor:pointer;transition:background .15s}
+.cb-clear:hover{background:#94a3b8}
+.cb-clear.visible{display:flex}
+.cb-dropdown{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;
+  border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.08);
+  z-index:200;overflow:hidden;display:none;flex-direction:column}
+.cb-dropdown.open{display:flex}
+.cb-search-wrap{padding:8px 8px 4px;border-bottom:1px solid #f1f5f9}
+.cb-search{width:100%;font-size:12px;font-family:'Inter',sans-serif;color:#1e293b;
+  border:1px solid #e2e8f0;border-radius:6px;padding:5px 9px;outline:none}
+.cb-search:focus{border-color:#0284c7}
+.cb-list{overflow-y:auto;max-height:220px}
+.cb-opt{padding:7px 12px;font-size:12px;color:#475569;cursor:pointer;transition:background .1s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb-opt:hover,.cb-opt.focused{background:#f0f9ff;color:#0284c7}
+.cb-opt.selected{color:#0284c7;font-weight:600;background:#eff6ff}
+.cb-opt.hidden{display:none}
+.cb-empty{padding:10px 12px;font-size:12px;color:#94a3b8;text-align:center}
+
+/* ── CONTENT ─────────────────────────────────────────────── */
+.content{padding:24px 28px;display:flex;flex-direction:column;gap:20px}
+
+/* KPIs */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.kpi{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px;position:relative}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0}
+.kpi.k-blue::before{background:#0284c7}  .kpi.k-teal::before{background:#0d9e84}
+.kpi.k-green::before{background:#16a34a} .kpi.k-amber::before{background:#ca8a04}
+.kpi.k-red::before{background:#dc2626}
+.kpi-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:#64748b;margin-bottom:10px}
+.kpi-value{font-family:monospace;font-size:30px;font-weight:700;margin-bottom:2px}
+.kpi.k-blue .kpi-value{color:#0284c7}  .kpi.k-teal .kpi-value{color:#0d9e84}
+.kpi.k-green .kpi-value{color:#16a34a} .kpi.k-amber .kpi-value{color:#ca8a04}
+.kpi.k-red .kpi-value{color:#dc2626}
+.kpi-sub{font-size:11px;color:#94a3b8;margin-bottom:10px}
+.kpi-bar{height:3px;background:#f1f5f9;border-radius:2px;overflow:hidden}
+.kpi-fill{height:100%;border-radius:2px;transition:width .7s ease}
+.kpi.k-blue .kpi-fill{background:#0284c7}  .kpi.k-teal .kpi-fill{background:#0d9e84}
+.kpi.k-green .kpi-fill{background:#16a34a} .kpi.k-amber .kpi-fill{background:#ca8a04}
+.kpi.k-red .kpi-fill{background:#dc2626}
+
+/* Panels */
+.row-2{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}
+.row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+.panel{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.panel-hdr{display:flex;align-items:center;justify-content:space-between}
+.panel-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:#0f172a}
+.panel-tag{font-family:monospace;font-size:10px;color:#94a3b8;background:#f8fafc;padding:2px 8px;border-radius:4px}
+.chart-wrap{position:relative;flex:1;min-height:200px}
+
+/* Modal cards */
+.modal-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.modal-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:14px}
+.modal-top{display:flex;justify-content:space-between;margin-bottom:10px}
+.modal-name{font-size:10px;font-weight:600;text-transform:uppercase;color:#64748b}
+.modal-icon{font-size:18px}
+.modal-nums{display:flex;align-items:baseline;gap:4px;margin-bottom:8px}
+.modal-big{font-family:monospace;font-size:24px;font-weight:700;color:#0f172a}
+.modal-small{font-size:11px;color:#94a3b8}
+.modal-bar{height:3px;background:#e2e8f0;border-radius:2px;overflow:hidden}
+.modal-fill{height:100%;background:#0d9e84;transition:width .7s}
+
+/* Pills */
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:3px 8px;border-radius:5px;white-space:nowrap}
+.dot{width:4px;height:4px;border-radius:50%}
+.p-green{background:#dcfce7;color:#166534}     .p-green .dot{background:#16a34a}
+.p-teal{background:#ccfbf1;color:#0d4a3d}      .p-teal .dot{background:#0d9e84}
+.p-amber{background:#fef3c7;color:#92400e}     .p-amber .dot{background:#ca8a04}
+.p-red{background:#fee2e2;color:#991b1b}       .p-red .dot{background:#dc2626}
+.p-blue{background:#dbeafe;color:#0c4a6e}      .p-blue .dot{background:#0284c7}
+.p-gray{background:#f1f5f9;color:#475569}
+
+/* Tables */
+.table-wrap{overflow-y:auto;border-radius:8px;border:1px solid #e2e8f0;max-height:400px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{position:sticky;top:0;background:#f8fafc;font-size:10px;font-weight:600;
+  text-transform:uppercase;letter-spacing:.05em;color:#64748b;padding:9px 12px;
+  text-align:left;border-bottom:1px solid #e2e8f0;white-space:nowrap}
+tbody tr{border-bottom:1px solid #f1f5f9;transition:background .1s}
+tbody tr:hover{background:#f8fafc}
+tbody tr:last-child{border-bottom:none}
+td{padding:9px 12px;color:#475569;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.mono{font-family:monospace;font-size:10px;color:#94a3b8}
+td.bold{font-weight:500;color:#0f172a}
+
+/* Expand / collapse */
+.expand-btn{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;
+  padding:4px 10px;border-radius:6px;border:1px solid #e2e8f0;background:#fff;
+  color:#64748b;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s;flex-shrink:0}
+.expand-btn:hover{border-color:#cbd5e1;background:#f8fafc;color:#0f172a}
+.expand-btn svg{transition:transform .2s}
+.expand-btn.collapsed svg{transform:rotate(-90deg)}
+.group-hdr{cursor:pointer;user-select:none;background:#f8fafc}
+.group-hdr:hover td{background:#f1f5f9}
+.group-hdr td{padding:8px 12px;font-size:11px;font-weight:600;color:#475569;border-bottom:1px solid #e2e8f0}
+.group-hdr .gtoggle{display:inline-flex;align-items:center;gap:6px}
+.group-hdr .gtoggle svg{transition:transform .2s;flex-shrink:0;color:#94a3b8}
+.group-hdr.g-collapsed .gtoggle svg{transform:rotate(-90deg)}
+.group-row.g-hidden{display:none}
+.prog{display:flex;align-items:center;gap:6px;min-width:90px}
+.prog-bg{flex:1;height:3px;background:#e2e8f0;border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;border-radius:2px}
+.prog-txt{font-family:monospace;font-size:10px;color:#94a3b8;min-width:28px;text-align:right}
+.empty{text-align:center;padding:28px;color:#94a3b8;font-size:12px}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#e2e8f0;border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:#cbd5e1}
+@media(max-width:900px){.kpi-row{grid-template-columns:1fr 1fr}.row-2,.row-3{grid-template-columns:1fr}.content{padding:14px 16px}}
+</style>
+</head>
+<body>
+
+<input type="file" id="file-input" accept=".xlsx,.xls,.xlsm">
+<input type="file" id="logo-input" accept="image/*">
+
+<!-- ════════════════ UPLOAD SCREEN ════════════════ -->
+<div id="upload-screen">
+  <div class="up-brand">
+    <div class="up-logo-area" onclick="document.getElementById('logo-input').click()" title="Clique para adicionar sua logo">
+      <div class="up-logo-placeholder" id="logo-placeholder">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      </div>
+      <img id="logo-preview-up" class="up-logo-img" alt="Logo">
+      <div class="up-logo-hint">Clique para adicionar logo</div>
+    </div>
+    <h1>GT Câmeras & IVAs — LOEP</h1>
+    <p>Dashboard de cobertura de câmeras e inteligência de vídeo.<br>Carregue a planilha para visualizar os dados.</p>
+  </div>
+
+  <label class="drop-zone" for="file-input" id="drop-zone">
+    <div class="dz-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="1.8">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/>
+        <polyline points="9 15 12 12 15 15"/>
+      </svg>
+    </div>
+    <h2>Arraste ou clique para carregar</h2>
+    <p>Suporta <code style="background:#f1f5f9;padding:1px 5px;border-radius:3px;font-size:10px">.xlsx</code> e <code style="background:#f1f5f9;padding:1px 5px;border-radius:3px;font-size:10px">.xlsm</code></p>
+    <button class="up-btn" onclick="event.preventDefault();document.getElementById('file-input').click()">Selecionar arquivo</button>
+  </label>
+</div>
+
+<!-- ════════════════ DASHBOARD ════════════════ -->
+<div id="dashboard">
+
+  <div class="topbar">
+    <div class="tb-logo-default" id="tb-logo-default">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M4.22 4.22l2.83 2.83m8.49 8.49l2.83 2.83M2 12h4m12 0h4M4.22 19.78l2.83-2.83m8.49-8.49l2.83-2.83"/>
+      </svg>
+    </div>
+    <img id="tb-logo-img" class="tb-logo" alt="Logo">
+    <span class="tb-title">GT Câmeras & IVAs — LOEP</span>
+    <div class="tb-sep"></div>
+    <span class="tb-sub">Cobertura em Tempo Real</span>
+    <div class="tb-right">
+      <span class="tb-badge" id="today-label"></span>
+      <span class="tb-badge" id="file-label" style="color:#94a3b8">—</span>
+      <button class="tb-btn" onclick="document.getElementById('logo-input').click()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        Logo
+      </button>
+      <button class="tb-btn" onclick="document.getElementById('file-input').click()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Atualizar
+      </button>
+    </div>
+  </div>
+
+  <div class="filters">
+    <span class="f-lbl">Site</span>
+    <div id="f-site" class="cb-wrap cb-site"></div>
+    <div class="f-sep"></div>
+    <span class="f-lbl">Modal</span>
+    <div id="f-modal" class="cb-wrap"></div>
+    <div class="f-sep"></div>
+    <span class="f-lbl">Tipo</span>
+    <div id="f-tipo" class="cb-wrap"></div>
+    <div class="f-sep"></div>
+    <span class="f-lbl">Gerência</span>
+    <div id="f-ger" class="cb-wrap"></div>
+    <span class="f-count" id="f-count"></span>
+  </div>
+
+  <div class="content">
+
+    <!-- KPIs -->
+    <div class="kpi-row">
+      <div class="kpi k-blue">
+        <div class="kpi-label">Total de Sites</div>
+        <div class="kpi-value" id="kpi-sites">—</div>
+        <div class="kpi-sub">instalações no escopo</div>
+        <div class="kpi-bar"><div class="kpi-fill" style="width:100%"></div></div>
+      </div>
+      <div class="kpi k-teal">
+        <div class="kpi-label">Concluídos</div>
+        <div class="kpi-value" id="kpi-conc">—</div>
+        <div class="kpi-sub" id="kpi-conc-sub">—</div>
+        <div class="kpi-bar"><div class="kpi-fill" id="bar-conc" style="width:0%"></div></div>
+      </div>
+      <div class="kpi k-amber">
+        <div class="kpi-label">Em Implantação</div>
+        <div class="kpi-value" id="kpi-impl">—</div>
+        <div class="kpi-sub" id="kpi-impl-sub">—</div>
+        <div class="kpi-bar"><div class="kpi-fill" id="bar-impl" style="width:0%"></div></div>
+      </div>
+      <div class="kpi k-green">
+        <div class="kpi-label">Câmeras Implantadas</div>
+        <div class="kpi-value" id="kpi-cam">—</div>
+        <div class="kpi-sub" id="kpi-cam-sub">—</div>
+        <div class="kpi-bar"><div class="kpi-fill" id="bar-cam" style="width:0%"></div></div>
+      </div>
+      <div class="kpi k-red">
+        <div class="kpi-label">Cobertura Geral</div>
+        <div class="kpi-value" id="kpi-cob">—</div>
+        <div class="kpi-sub">câmeras impl / previstas</div>
+        <div class="kpi-bar"><div class="kpi-fill" id="bar-cob" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- Curva S + Modais -->
+    <div class="row-2">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">Curva S — Implantação</span>
+          <span class="panel-tag">Planejado vs Realizado</span>
+        </div>
+        <div class="chart-wrap" style="min-height:250px">
+          <canvas id="chart-sc"></canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">Cobertura por Modal</span>
+          <span class="panel-tag" id="tag-modal">—</span>
+        </div>
+        <div class="modal-grid" id="modal-grid"></div>
+      </div>
+    </div>
+
+    <!-- 3 Charts -->
+    <div class="row-3">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">Status Sites</span>
+          <span class="panel-tag" id="tag-ss">—</span>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-ss"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">Status Câmeras</span>
+          <span class="panel-tag" id="tag-sc">—</span>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-cs"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">Tipo de Site</span>
+          <span class="panel-tag" id="tag-tipo">—</span>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-tipo"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Cronograma -->
+    <div class="panel">
+      <div class="panel-hdr">
+        <span class="panel-title">Cronograma de Instalação</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="panel-tag" id="tag-cron">—</span>
+          <button class="expand-btn" id="btn-cron-expand" onclick="expandAll('cron')">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            Expandir tudo
+          </button>
+          <button class="expand-btn" id="btn-cron-collapse" onclick="collapseAll('cron')" style="display:none">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 14h6v6M14 4h6v6M10 20l-6-6M20 10l-6-6"/></svg>
+            Recolher tudo
+          </button>
+        </div>
+      </div>
+      <div class="table-wrap" id="wrap-cron">
+        <table>
+          <thead><tr>
+            <th>ID Câmera</th><th>Instalação</th><th>Modal</th>
+            <th>Início Plan.</th><th>Fim Plan.</th><th>Início Real</th>
+            <th>% Avanço</th><th>Fase</th><th>Status</th>
+          </tr></thead>
+          <tbody id="tb-cron"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Sites -->
+    <div class="panel">
+      <div class="panel-hdr">
+        <span class="panel-title">Sites</span>
+        <span class="panel-tag" id="tag-sites">—</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>ID</th><th>Nome</th><th>Modal</th><th>Tipo</th><th>Gerência</th>
+            <th>Status</th><th>Previstas</th><th>Implantadas</th><th>Cobertura</th>
+          </tr></thead>
+          <tbody id="tb-sites"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Cameras -->
+    <div class="panel">
+      <div class="panel-hdr">
+        <span class="panel-title">Câmeras</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="panel-tag" id="tag-cams">—</span>
+          <button class="expand-btn" id="btn-cams-expand" onclick="expandAll('cams')">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            Expandir tudo
+          </button>
+          <button class="expand-btn" id="btn-cams-collapse" onclick="collapseAll('cams')" style="display:none">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 14h6v6M14 4h6v6M10 20l-6-6M20 10l-6-6"/></svg>
+            Recolher tudo
+          </button>
+        </div>
+      </div>
+      <div class="table-wrap" id="wrap-cams">
+        <table>
+          <thead><tr>
+            <th>ID Câmera</th><th>Instalação</th><th>Modal</th>
+            <th>Ponto</th><th>Tipo</th><th>Status</th><th>Cronograma</th>
+          </tr></thead>
+          <tbody id="tb-cams"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════
+const TODAY = new Date(); TODAY.setHours(0,0,0,0);
+document.getElementById('today-label').textContent =
+  TODAY.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'});
+
+let SITES=[], CAMS=[], CRON=[], SC_MONTHS=[];
+let FILTERS = {site:'all', modal:'all', tipo:'all', ger:'all'};
+let CHARTS  = {sc:null, ss:null, cs:null, tipo:null};
+let LOGO_SRC = null;
+
+// ════════════════════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════════════════════
+const pct  = (n,d) => d ? Math.round(n/d*100) : 0;
+const setEl = (id,v) => { const e=document.getElementById(id); if(e) e.textContent=v; };
+const setW  = (id,n,d) => { const e=document.getElementById(id); if(e) e.style.width=pct(n,d)+'%'; };
+const isFormula = v => typeof v==='string' && v.startsWith('=');
+const isNum     = v => typeof v==='number' && isFinite(v);
+
+function xlDate(v) {
+  if (!v) return null;
+  let d;
+  if (isNum(v) && v > 1) {
+    d = new Date(Math.round((v-25569)*86400000));
+    d.setMinutes(d.getMinutes()+d.getTimezoneOffset());
+  } else if (v instanceof Date) {
+    d = new Date(v);
+  } else {
+    const s = String(v).trim();
+    d = new Date(/^\d{2}\/\d{2}\/\d{4}$/.test(s)
+      ? s.replace(/(\d{2})\/(\d{2})\/(\d{4})/,'$3-$2-$1')+'T00:00:00'
+      : s);
+  }
+  d && d.setHours(0,0,0,0);
+  return d && !isNaN(d) ? d : null;
+}
+function fmtDate(v) {
+  const d = xlDate(v);
+  return d ? d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'2-digit'}) : '—';
+}
+
+// ════════════════════════════════════════════════════════
+// FILE READER — column indices from inspected structure
+// ════════════════════════════════════════════════════════
+function readFile(buf, name) {
+  const wb = XLSX.read(buf, {type:'array', cellDates:false});
+
+  // Find sheet by keyword
+  const sh = kw => wb.Sheets[wb.SheetNames.find(n =>
+    n.replace(/[^a-z]/gi,'').toLowerCase().includes(kw.toLowerCase()))] || null;
+  const arr = ws => ws ? XLSX.utils.sheet_to_json(ws,{header:1,defval:null}) : [];
+
+  // ── SITES ─────────────────────────────────────────────
+  // Header row 6 (index 5), data from row 7 (index 6)
+  // 0=ID,1=Nome,2=UF,3=Modal,4=Tipo,5=Gerência,6=Status,
+  // 9=CâmPrev,10=CâmImpl,11=%Cob(formula)
+  {
+    const rows = arr(sh('site') || sh('Sites'));
+    SITES = rows.slice(6)
+      .filter(r => r[0] && /^INST/i.test(String(r[0])))
+      .map(r => ({
+        id:    String(r[0]),
+        nome:  String(r[1]||'—'),
+        uf:    String(r[2]||'—'),
+        modal: String(r[3]||'—'),
+        tipo:  String(r[4]||'—'),
+        ger:   String(r[5]||'—'),
+        stat:  String(r[6]||'—'),
+        prev:  isNum(r[9])  ? r[9]  : 0,
+        impl:  isNum(r[10]) ? r[10] : 0,
+        cob:   isNum(r[11]) ? r[11] : 0,  // 0–1 decimal
+      }));
+  }
+
+  // Build site lookup: nome → {modal, ger, id}
+  const siteByNome = {};
+  SITES.forEach(s => { siteByNome[s.nome] = s; });
+
+  // ── CAMERAS ───────────────────────────────────────────
+  // Header row 6 (index 5), data from row 7 (index 6)
+  // 0=ID,1=IDInstalação(formula),2=Concat,3=NomeInstalação,
+  // 4=Modal(formula),5=Ponto,6=LocEsp,7=Tipo,8=Fabricante,
+  // 9=StatusOp,10=Analytics,11=DataInst,13=InclCronograma
+  {
+    const rows = arr(sh('amera') || sh('Cameras'));
+    CAMS = rows.slice(6)
+      .filter(r => r[0] && !isFormula(String(r[0]||'')) && String(r[0]).trim().length > 2)
+      .map(r => {
+        const siteNome = String(r[3]||'—');
+        const siteObj  = siteByNome[siteNome] || {};
+        return {
+          id:      String(r[0]),
+          site:    siteNome,
+          siteId:  siteObj.id || '—',
+          modal:   siteObj.modal || '—',  // from site lookup (col4 is formula)
+          ponto:   String(r[5]||'—'),
+          loc:     String(r[6]||'—'),
+          tipo:    String(r[7]||'—'),
+          fab:     String(r[8]||'—'),
+          stat:    String(r[9]||'—'),
+          iva:     String(r[10]||'—'),
+          dt:      r[11] || null,
+          inclCron:String(r[13]||'—'),
+        };
+      });
+  }
+
+  // ── CRONOGRAMA ────────────────────────────────────────
+  // Header row 4 (index 3), data from row 5 (index 4)
+  // 0=IDCâmera,1=Instalação(formula→ignored),2=Modal(formula→ignored)
+  // 4=Fase,5=InicioP,6=FimP,7=InicioR,8=FimR,
+  // 9=%Avanço,14=StatusCron(formula→compute)
+  {
+    const rows = arr(sh('ronograma') || sh('Cronograma'));
+    CRON = rows.slice(4)
+      .filter(r => r[0] && !isFormula(String(r[0]||'')) && String(r[0]).trim().length > 2)
+      .map(r => {
+        const adv  = isNum(r[9]) ? r[9] : 0;
+        const fpD  = xlDate(r[5]);
+        const gpD  = xlDate(r[6]);
+        const frD  = xlDate(r[7]);
+        const grD  = xlDate(r[8]);
+        // compute status from dates & avanço (mirror formula logic)
+        let stat = '—';
+        if (adv >= 1) stat = '✅ Concluído';
+        else if (gpD) {
+          const atraso = Math.round((TODAY - gpD)/86400000);
+          if (atraso > 30)   stat = '🔴 Crítico';
+          else if (atraso>0) stat = '🟠 Atrasado';
+          else if (adv === 0) stat = '⬜ Não Iniciado';
+          else                stat = '🟢 No Prazo';
+        }
+        return {
+          id:   String(r[0]),
+          fase: String(r[4]||'—'),
+          fp:   fpD, gp:gpD, fr:frD, gr:grD,
+          adv, stat,
+        };
+      });
+    // Enrich with site/modal from CAMS lookup
+    const camById = {};
+    CAMS.forEach(c => { camById[c.id] = c; });
+    CRON.forEach(cr => {
+      const cam = camById[cr.id];
+      cr.site  = cam ? cam.site  : '—';
+      cr.modal = cam ? cam.modal : '—';
+    });
+  }
+
+  // ── CURVA S — compute from CRON + SITES ───────────────
+  // Build month series Jan/2024–Dec/2025 (same as spreadsheet)
+  {
+    const totalPrev = SITES.reduce((s,r)=>s+r.prev,0);
+    const totalImpl = SITES.reduce((s,r)=>s+r.impl,0);
+    // months: Jan/2024 to Dec/2025
+    SC_MONTHS = [];
+    for (let y=2024;y<=2025;y++) {
+      for (let m=0;m<12;m++) {
+        const cutoff = new Date(y,m+1,0); // last day of month
+        const mes = cutoff.toLocaleDateString('pt-BR',{month:'short',year:'2-digit'}).replace('. ','/')
+          .replace('jan','Jan').replace('fev','Fev').replace('mar','Mar').replace('abr','Abr')
+          .replace('mai','Mai').replace('jun','Jun').replace('jul','Jul').replace('ago','Ago')
+          .replace('set','Set').replace('out','Out').replace('nov','Nov').replace('dez','Dez');
+
+        // Planned: sites whose Previsão Conclusão ≤ cutoff → sum their previstas
+        // Use CRON: items with Data Fim Plan ≤ cutoff
+        let planCam = 0, realCam = 0;
+        const cronSitesSeen = new Set();
+        CRON.forEach(cr => {
+          if (cr.gp && cr.gp <= cutoff) {
+            // find site previstas
+            const cam = CAMS.find(c=>c.id===cr.id);
+            if (cam && !cronSitesSeen.has(cr.site)) {
+              const site = SITES.find(s=>s.nome===cr.site);
+              if (site) { planCam += site.prev; cronSitesSeen.add(cr.site); }
+            }
+          }
+          // Realized: completed or partial
+          if (cr.gr && cr.gr <= cutoff) {
+            const site = SITES.find(s=>s.nome===cr.site);
+            if (site) realCam += site.impl;
+          } else if (cr.fr && cr.fr <= cutoff && !cr.gr) {
+            const site = SITES.find(s=>s.nome===cr.site);
+            if (site) realCam += site.prev * cr.adv;
+          }
+        });
+        SC_MONTHS.push({
+          mes,
+          plan: totalPrev ? planCam/totalPrev : 0,
+          real: totalImpl ? realCam/totalImpl : 0,
+        });
+      }
+    }
+  }
+
+  document.getElementById('file-label').textContent =
+    name.length>22 ? name.slice(0,20)+'…' : name;
+  document.getElementById('upload-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display     = 'block';
+
+  buildFilters();
+  renderAll();
+}
+
+// ════════════════════════════════════════════════════════
+// FILTERS
+// ════════════════════════════════════════════════════════
+function uniq(arr,k){ return [...new Set(arr.map(r=>r[k]).filter(v=>v&&v!=='—'))].sort(); }
+// ════════════════════════════════════════════════════════
+// COMBOBOX — searchable dropdown filter
+// ════════════════════════════════════════════════════════
+const CB_STATE = {}; // key → {value, label}
+
+function mkCombo(divId, filterKey, values, placeholder) {
+  const wrap = document.getElementById(divId);
+  wrap.innerHTML = '';
+  CB_STATE[filterKey] = {value:'all', label:''};
+
+  const allOpts = [{value:'all', label:'Todos'}].concat(values.map(v=>({value:v,label:v})));
+
+  wrap.innerHTML = `
+    <div class="cb-input-row" id="cb-row-${filterKey}">
+      <input id="cb-inp-${filterKey}" type="text" placeholder="${placeholder||'Todos'}" autocomplete="off" readonly>
+      <span class="cb-clear" id="cb-clr-${filterKey}" title="Limpar">
+        <svg width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="1" y1="1" x2="9" y2="9"/><line x1="9" y1="1" x2="1" y2="9"/></svg>
+      </span>
+      <svg class="cb-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="cb-dropdown" id="cb-dd-${filterKey}">
+      <div class="cb-search-wrap">
+        <input class="cb-search" id="cb-srch-${filterKey}" type="text" placeholder="Buscar...">
+      </div>
+      <div class="cb-list" id="cb-list-${filterKey}">
+        ${allOpts.map((o,i)=>`<div class="cb-opt${i===0?' selected':''}" data-val="${o.value}" data-label="${o.label}">${o.label}</div>`).join('')}
+        <div class="cb-empty" id="cb-empty-${filterKey}" style="display:none">Nenhum resultado</div>
+      </div>
+    </div>`;
+
+  const row   = document.getElementById(`cb-row-${filterKey}`);
+  const inp   = document.getElementById(`cb-inp-${filterKey}`);
+  const clr   = document.getElementById(`cb-clr-${filterKey}`);
+  const dd    = document.getElementById(`cb-dd-${filterKey}`);
+  const srch  = document.getElementById(`cb-srch-${filterKey}`);
+  const list  = document.getElementById(`cb-list-${filterKey}`);
+  const empty = document.getElementById(`cb-empty-${filterKey}`);
+
+  function openDD() {
+    row.classList.add('open');
+    dd.classList.add('open');
+    inp.readOnly = false;
+    inp.focus();
+    srch.value = '';
+    filterOpts('');
+  }
+  function closeDD() {
+    row.classList.remove('open');
+    dd.classList.remove('open');
+    inp.readOnly = true;
+    // restore display label
+    inp.value = CB_STATE[filterKey].value === 'all' ? '' : CB_STATE[filterKey].label;
+  }
+  function filterOpts(q) {
+    const lq = q.toLowerCase();
+    let any = false;
+    list.querySelectorAll('.cb-opt').forEach(o => {
+      const match = o.dataset.label.toLowerCase().includes(lq);
+      o.classList.toggle('hidden', !match);
+      if (match) any = true;
+    });
+    empty.style.display = any ? 'none' : 'block';
+  }
+  function selectOpt(val, label) {
+    CB_STATE[filterKey] = {value:val, label};
+    FILTERS[filterKey] = val;
+    // update selected style
+    list.querySelectorAll('.cb-opt').forEach(o =>
+      o.classList.toggle('selected', o.dataset.val === val));
+    inp.value = val === 'all' ? '' : label;
+    clr.classList.toggle('visible', val !== 'all');
+    closeDD();
+    renderAll();
+  }
+
+  // open on click of row / input
+  row.addEventListener('mousedown', e => {
+    if (e.target === clr || clr.contains(e.target)) return;
+    if (dd.classList.contains('open')) { closeDD(); return; }
+    e.preventDefault();
+    openDD();
+  });
+  // typing in input = filter options
+  inp.addEventListener('input', () => filterOpts(inp.value));
+  // typing in search box
+  srch.addEventListener('input', () => filterOpts(srch.value));
+  // click option
+  list.addEventListener('mousedown', e => {
+    const opt = e.target.closest('.cb-opt');
+    if (!opt || opt.classList.contains('hidden')) return;
+    e.preventDefault();
+    selectOpt(opt.dataset.val, opt.dataset.label);
+  });
+  // clear button
+  clr.addEventListener('mousedown', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    selectOpt('all','Todos');
+  });
+  // keyboard navigation
+  let focusIdx = -1;
+  function visOpts() { return [...list.querySelectorAll('.cb-opt:not(.hidden)')]; }
+  inp.addEventListener('keydown', handleKey);
+  srch.addEventListener('keydown', handleKey);
+  function handleKey(e) {
+    const opts = visOpts();
+    if (e.key === 'ArrowDown') { e.preventDefault(); focusIdx=Math.min(focusIdx+1,opts.length-1); highlight(opts); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); focusIdx=Math.max(focusIdx-1,0); highlight(opts); }
+    else if (e.key === 'Enter' && focusIdx>=0) { e.preventDefault(); const o=opts[focusIdx]; if(o)selectOpt(o.dataset.val,o.dataset.label); focusIdx=-1; }
+    else if (e.key === 'Escape') { closeDD(); focusIdx=-1; }
+  }
+  function highlight(opts) {
+    opts.forEach((o,i)=>o.classList.toggle('focused',i===focusIdx));
+    if (opts[focusIdx]) opts[focusIdx].scrollIntoView({block:'nearest'});
+  }
+  // close on outside click
+  document.addEventListener('mousedown', e => {
+    if (!wrap.contains(e.target)) closeDD();
+  }, true);
+}
+
+function buildFilters() {
+  mkCombo('f-site',  'site',  uniq(SITES,'nome'),  'Todos os sites');
+  mkCombo('f-modal', 'modal', uniq(SITES,'modal'),  'Todos');
+  mkCombo('f-tipo',  'tipo',  uniq(SITES,'tipo'),   'Todos');
+  mkCombo('f-ger',   'ger',   uniq(SITES,'ger'),    'Todas');
+}
+
+const fSites = () => SITES.filter(r =>
+  (FILTERS.site ==='all'||r.nome ===FILTERS.site) &&
+  (FILTERS.modal==='all'||r.modal===FILTERS.modal) &&
+  (FILTERS.tipo ==='all'||r.tipo ===FILTERS.tipo) &&
+  (FILTERS.ger  ==='all'||r.ger  ===FILTERS.ger));
+
+const fCams = () => {
+  const names = new Set(fSites().map(r=>r.nome));
+  return CAMS.filter(r => names.has(r.site));
+};
+const fCron = () => {
+  const names = new Set(fSites().map(r=>r.nome));
+  return CRON.filter(r => names.has(r.site));
+};
+
+// ════════════════════════════════════════════════════════
+// RENDER
+// ════════════════════════════════════════════════════════
+function renderAll() {
+  const S=fSites(), C=fCams(), N=fCron();
+  document.getElementById('f-count').textContent = `${S.length} sites · ${C.length} câmeras · ${N.length} em cronograma`;
+  renderKPIs(S,C);
+  renderModals(S);
+  renderCharts(S,C);
+  renderCron(N);
+  renderSites(S);
+  renderCams(C);
+}
+
+// ── KPIs ──────────────────────────────────────────────────
+function renderKPIs(S,C) {
+  const tot   = S.length;
+  const conc  = S.filter(r=>/conclu/i.test(r.stat)).length;
+  const impl  = S.filter(r=>/implant/i.test(r.stat)).length;
+  const camPrev = S.reduce((a,r)=>a+r.prev,0);
+  const camImpl = S.reduce((a,r)=>a+r.impl,0);
+
+  setEl('kpi-sites',tot);
+  setEl('kpi-conc', conc); setEl('kpi-conc-sub', pct(conc,tot)+'% do total');
+  setEl('kpi-impl', impl); setEl('kpi-impl-sub', pct(impl,tot)+'% do total');
+  setEl('kpi-cam',  camImpl); setEl('kpi-cam-sub', `de ${camPrev} previstas`);
+  setEl('kpi-cob',  pct(camImpl,camPrev)+'%');
+
+  setW('bar-conc',conc,tot);
+  setW('bar-impl',impl,tot);
+  setW('bar-cam', camImpl,camPrev);
+  setW('bar-cob', camImpl,camPrev);
+}
+
+// ── MODAIS ────────────────────────────────────────────────
+const MODAL_ICONS = {Marítimo:'⚓',Terrestre:'🛣',Aéreo:'✈',Fluvial:'⛵'};
+function renderModals(S) {
+  const g={};
+  S.forEach(r=>{
+    if(!g[r.modal])g[r.modal]={t:0,c:0,prev:0,impl:0};
+    g[r.modal].t++;g[r.modal].prev+=r.prev;g[r.modal].impl+=r.impl;
+    if(/conclu/i.test(r.stat))g[r.modal].c++;
+  });
+  setEl('tag-modal',Object.keys(g).length+' modais');
+  document.getElementById('modal-grid').innerHTML = Object.entries(g).map(([m,v])=>`
+    <div class="modal-card">
+      <div class="modal-top"><span class="modal-name">${m}</span><span class="modal-icon">${MODAL_ICONS[m]||'📍'}</span></div>
+      <div class="modal-nums">
+        <span class="modal-big">${v.impl}</span>
+        <span class="modal-small">/ ${v.prev} câmeras</span>
+      </div>
+      <div class="modal-bar"><div class="modal-fill" style="width:${pct(v.impl,v.prev)}%"></div></div>
+    </div>`).join('');
+}
+
+// ── CHARTS ────────────────────────────────────────────────
+const TT_OPTS = {backgroundColor:'#fff',borderColor:'#e2e8f0',borderWidth:1,titleColor:'#0f172a',bodyColor:'#64748b',padding:10};
+function mkChart(key, id, type, labels, datasets, extra={}) {
+  if (CHARTS[key]) CHARTS[key].destroy();
+  CHARTS[key] = new Chart(document.getElementById(id).getContext('2d'),{
+    type, data:{labels,datasets},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:TT_OPTS}, ...extra}
+  });
+}
+
+function renderCharts(S,C) {
+  // Curva S
+  mkChart('sc','chart-sc','line',
+    SC_MONTHS.map(r=>r.mes),
+    [
+      {label:'Planejado',data:SC_MONTHS.map(r=>Math.round(r.plan*100)),
+        borderColor:'#0284c7',backgroundColor:'rgba(2,132,199,.07)',
+        borderWidth:2,pointRadius:0,tension:.4,fill:true},
+      {label:'Realizado',data:SC_MONTHS.map(r=>Math.round(r.real*100)),
+        borderColor:'#0d9e84',backgroundColor:'rgba(13,158,132,.07)',
+        borderWidth:2.5,pointRadius:2,tension:.4},
+    ],
+    {interaction:{mode:'index',intersect:false},
+     scales:{
+       x:{ticks:{color:'#94a3b8',maxRotation:45,autoSkip:true,maxTicksLimit:12},grid:{color:'rgba(0,0,0,.04)'}},
+       y:{min:0,max:100,ticks:{color:'#94a3b8',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.04)'}}
+     }});
+
+  // Status Sites donut
+  const c1={}; S.forEach(r=>{c1[r.stat]=(c1[r.stat]||0)+1;});
+  const e1=Object.entries(c1).sort((a,b)=>b[1]-a[1]);
+  setEl('tag-ss',S.length+' sites');
+  mkChart('ss','chart-ss','doughnut',e1.map(e=>e[0]),
+    [{data:e1.map(e=>e[1]),backgroundColor:['#0d9e84','#ca8a04','#0284c7','#dc2626'],borderWidth:0,hoverOffset:4}],
+    {cutout:'65%'});
+
+  // Status Câmeras bar
+  const c2={}; C.forEach(r=>{c2[r.stat]=(c2[r.stat]||0)+1;});
+  const e2=Object.entries(c2).sort((a,b)=>b[1]-a[1]);
+  setEl('tag-sc',C.length+' câmeras');
+  mkChart('cs','chart-cs','bar',e2.map(e=>e[0]),
+    [{data:e2.map(e=>e[1]),
+      backgroundColor:e2.map(([k])=>/operac/i.test(k)?'#16a34a':/instala/i.test(k)?'#dc2626':'#0284c7'),
+      borderRadius:4,borderSkipped:false}],
+    {indexAxis:'y',scales:{x:{ticks:{color:'#94a3b8'},grid:{color:'rgba(0,0,0,.04)'}},y:{ticks:{color:'#475569'},grid:{display:false}}}});
+
+  // Tipo de Site donut
+  const c3={}; S.forEach(r=>{c3[r.tipo]=(c3[r.tipo]||0)+1;});
+  const e3=Object.entries(c3).sort((a,b)=>b[1]-a[1]);
+  setEl('tag-tipo',Object.keys(c3).length+' tipos');
+  mkChart('tipo','chart-tipo','doughnut',e3.map(e=>e[0]),
+    [{data:e3.map(e=>e[1]),backgroundColor:['#0284c7','#0d9e84','#ca8a04','#16a34a','#dc2626'],borderWidth:0,hoverOffset:4}],
+    {cutout:'60%',plugins:{legend:{display:true,position:'bottom',labels:{font:{size:10},color:'#64748b',boxWidth:8,padding:8}}}});
+}
+
+// ── CRONOGRAMA TABLE ──────────────────────────────────────
+function cronPill(s) {
+  if (!s||s==='—') return '<span class="pill p-gray">—</span>';
+  if (/conclu/i.test(s))  return '<span class="pill p-teal"><span class="dot"></span>Concluído</span>';
+  if (/prazo/i.test(s))   return '<span class="pill p-green"><span class="dot"></span>No Prazo</span>';
+  if (/atrasa/i.test(s))  return '<span class="pill p-amber"><span class="dot"></span>Atrasado</span>';
+  if (/cr[ií]tic/i.test(s))return '<span class="pill p-red"><span class="dot"></span>Crítico</span>';
+  if (/inici/i.test(s))   return '<span class="pill p-gray">Não Iniciado</span>';
+  return `<span class="pill p-blue">${s}</span>`;
+}
+function renderCron(N) {
+  setEl('tag-cron', N.length+' itens');
+  const tb = document.getElementById('tb-cron');
+  if (!N.length) { tb.innerHTML='<tr><td colspan="9" class="empty">Nenhum dado de cronograma</td></tr>'; return; }
+
+  // group by site
+  const groups = {}, order = [];
+  N.forEach(r => {
+    if (!groups[r.site]) { groups[r.site] = []; order.push(r.site); }
+    groups[r.site].push(r);
+  });
+
+  let html = '';
+  order.forEach(site => {
+    const rows = groups[site];
+    const gid  = 'cron-g-' + site.replace(/[^a-z0-9]/gi,'_');
+    const avgAdv = Math.round(rows.reduce((a,r)=>a+r.adv,0)/rows.length*100);
+    const modal  = rows[0].modal;
+    html += `<tr class="group-hdr" id="hdr-${gid}" onclick="toggleGroup('${gid}')">
+      <td colspan="9">
+        <span class="gtoggle">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          <span style="color:#0f172a">${site}</span>
+          <span style="color:#94a3b8;font-weight:400">${modal} · ${rows.length} item${rows.length!==1?'s':''} · avanço médio ${avgAdv}%</span>
+        </span>
+      </td>
+    </tr>`;
+    rows.forEach(r => {
+      html += `<tr class="group-row" data-group="${gid}">
+        <td class="mono">${r.id}</td>
+        <td class="bold" title="${r.site}">${r.site}</td>
+        <td>${r.modal}</td>
+        <td>${fmtDate(r.fp)}</td>
+        <td>${fmtDate(r.gp)}</td>
+        <td>${fmtDate(r.fr)}</td>
+        <td>
+          <div class="prog">
+            <div class="prog-bg"><div class="prog-fill" style="width:${Math.round(r.adv*100)}%;background:#0284c7"></div></div>
+            <span class="prog-txt">${Math.round(r.adv*100)}%</span>
+          </div>
+        </td>
+        <td>${r.fase}</td>
+        <td>${cronPill(r.stat)}</td>
+      </tr>`;
+    });
+  });
+  tb.innerHTML = html;
+  // start collapsed if more than 3 groups
+  if (order.length > 3) collapseAll('cron');
+}
+
+// ── SITES TABLE ───────────────────────────────────────────
+function sitePill(s) {
+  if (/conclu/i.test(s)) return '<span class="pill p-teal"><span class="dot"></span>Concluído</span>';
+  if (/implant/i.test(s))return '<span class="pill p-amber"><span class="dot"></span>Em Implantação</span>';
+  return `<span class="pill p-gray">${s||'—'}</span>`;
+}
+function renderSites(S) {
+  setEl('tag-sites', S.length+' sites');
+  const tb = document.getElementById('tb-sites');
+  if (!S.length) { tb.innerHTML='<tr><td colspan="9" class="empty">Nenhum site</td></tr>'; return; }
+  tb.innerHTML = S.map(r => {
+    const cobPct = r.cob > 1 ? Math.round(r.cob) : Math.round(r.cob*100);
+    const color  = cobPct>=100?'#16a34a':cobPct>=50?'#0d9e84':'#ca8a04';
+    return `<tr>
+      <td class="mono">${r.id}</td>
+      <td class="bold" title="${r.nome}">${r.nome}</td>
+      <td>${r.modal}</td>
+      <td>${r.tipo}</td>
+      <td title="${r.ger}">${r.ger}</td>
+      <td>${sitePill(r.stat)}</td>
+      <td style="text-align:right">${r.prev}</td>
+      <td style="text-align:right">${r.impl}</td>
+      <td>
+        <div class="prog">
+          <div class="prog-bg"><div class="prog-fill" style="width:${cobPct}%;background:${color}"></div></div>
+          <span class="prog-txt">${cobPct}%</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ── CAMERAS TABLE ─────────────────────────────────────────
+function camPill(s) {
+  if (/operac/i.test(s))  return '<span class="pill p-green"><span class="dot"></span>Operacional</span>';
+  if (/instala/i.test(s)) return '<span class="pill p-amber"><span class="dot"></span>Em Instalação</span>';
+  if (/config/i.test(s))  return '<span class="pill p-blue"><span class="dot"></span>Configuração</span>';
+  if (/inoper/i.test(s))  return '<span class="pill p-red"><span class="dot"></span>Inoperante</span>';
+  return `<span class="pill p-gray">${s||'—'}</span>`;
+}
+function inclPill(s) {
+  if (s==='✔ Sim') return '<span class="pill p-teal">✔ Sim</span>';
+  return '<span class="pill p-gray">—</span>';
+}
+function renderCams(C) {
+  setEl('tag-cams', C.length+' câmeras');
+  const tb = document.getElementById('tb-cams');
+  if (!C.length) { tb.innerHTML='<tr><td colspan="7" class="empty">Nenhuma câmera</td></tr>'; return; }
+
+  // group by site
+  const groups = {}, order = [];
+  C.forEach(r => {
+    if (!groups[r.site]) { groups[r.site] = []; order.push(r.site); }
+    groups[r.site].push(r);
+  });
+
+  let html = '';
+  order.forEach(site => {
+    const rows  = groups[site];
+    const gid   = 'cams-g-' + site.replace(/[^a-z0-9]/gi,'_');
+    const modal = rows[0].modal;
+    const nOper = rows.filter(r=>/operac/i.test(r.stat)).length;
+    html += `<tr class="group-hdr" id="hdr-${gid}" onclick="toggleGroup('${gid}')">
+      <td colspan="7">
+        <span class="gtoggle">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          <span style="color:#0f172a">${site}</span>
+          <span style="color:#94a3b8;font-weight:400">${modal} · ${rows.length} câmera${rows.length!==1?'s':''} · ${nOper} operacional${nOper!==1?'is':''}</span>
+        </span>
+      </td>
+    </tr>`;
+    rows.forEach(r => {
+      html += `<tr class="group-row" data-group="${gid}">
+        <td class="mono">${r.id}</td>
+        <td class="bold" title="${r.site}">${r.site}</td>
+        <td>${r.modal}</td>
+        <td title="${r.ponto}">${r.ponto}</td>
+        <td>${r.tipo}</td>
+        <td>${camPill(r.stat)}</td>
+        <td>${inclPill(r.inclCron)}</td>
+      </tr>`;
+    });
+  });
+  tb.innerHTML = html;
+  // start collapsed if more than 3 groups
+  if (order.length > 3) collapseAll('cams');
+}
+
+// ════════════════════════════════════════════════════════
+// EXPAND / COLLAPSE
+// ════════════════════════════════════════════════════════
+function toggleGroup(gid) {
+  const hdr  = document.getElementById('hdr-'+gid);
+  const rows = document.querySelectorAll(`tr[data-group="${gid}"]`);
+  const isCollapsed = hdr.classList.contains('g-collapsed');
+  if (isCollapsed) {
+    hdr.classList.remove('g-collapsed');
+    rows.forEach(r => r.classList.remove('g-hidden'));
+  } else {
+    hdr.classList.add('g-collapsed');
+    rows.forEach(r => r.classList.add('g-hidden'));
+  }
+}
+
+function expandAll(ns) {
+  document.querySelectorAll(`tr.group-hdr[id^="hdr-${ns}-g-"]`).forEach(hdr => {
+    hdr.classList.remove('g-collapsed');
+    const gid = hdr.id.replace('hdr-','');
+    document.querySelectorAll(`tr[data-group="${gid}"]`).forEach(r => r.classList.remove('g-hidden'));
+  });
+  document.getElementById('btn-'+ns+'-expand').style.display  = 'none';
+  document.getElementById('btn-'+ns+'-collapse').style.display = 'inline-flex';
+}
+
+function collapseAll(ns) {
+  document.querySelectorAll(`tr.group-hdr[id^="hdr-${ns}-g-"]`).forEach(hdr => {
+    hdr.classList.add('g-collapsed');
+    const gid = hdr.id.replace('hdr-','');
+    document.querySelectorAll(`tr[data-group="${gid}"]`).forEach(r => r.classList.add('g-hidden'));
+  });
+  document.getElementById('btn-'+ns+'-expand').style.display  = 'inline-flex';
+  document.getElementById('btn-'+ns+'-collapse').style.display = 'none';
+}
+
+// ════════════════════════════════════════════════════════
+// LOGO HANDLER
+// ════════════════════════════════════════════════════════
+function applyLogo(src) {
+  LOGO_SRC = src;
+  // upload screen
+  const ph = document.getElementById('logo-placeholder');
+  const pr = document.getElementById('logo-preview-up');
+  ph.style.display='none'; pr.style.display='block'; pr.src=src;
+  // topbar
+  const def = document.getElementById('tb-logo-default');
+  const img = document.getElementById('tb-logo-img');
+  def.style.display='none'; img.style.display='block'; img.src=src;
+}
+document.getElementById('logo-input').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => applyLogo(ev.target.result);
+  reader.readAsDataURL(f);
+});
+
+// ════════════════════════════════════════════════════════
+// FILE DROP / SELECT
+// ════════════════════════════════════════════════════════
+function loadBuffer(buf, name) {
+  try { readFile(buf, name); }
+  catch(err) { alert('Erro ao ler a planilha: ' + err.message); console.error(err); }
+}
+document.getElementById('file-input').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (f) { const r=new FileReader(); r.onload=ev=>loadBuffer(ev.target.result,f.name); r.readAsArrayBuffer(f); }
+  e.target.value='';
+});
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave',() => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f) { const r=new FileReader(); r.onload=ev=>loadBuffer(ev.target.result,f.name); r.readAsArrayBuffer(f); }
+});
+</script>
+</body>
+</html>
